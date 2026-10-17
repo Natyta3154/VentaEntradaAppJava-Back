@@ -294,12 +294,20 @@ src/main/java/com/example/venta_entrada/
 - Configura las credenciales en tu `.env` (`MAIL_USERNAME` y `MAIL_PASSWORD`).
 - Edita el método `enviarEntradasPorEmail` en `src/main/java/com/example/venta_entrada/ventas/services/EmailService.java` para personalizar los estilos HTML y textos.
 
-### 📌 ¿Cómo pasar de credenciales de prueba a producción en Mercado Pago?
-- En tu archivo `.env` o en las variables de entorno de tu servidor (Render/Railway), actualiza:
-  ```env
-  MERCADOPAGO_ACCESS_TOKEN=APP_USR-tu-token-de-produccion-aqui
-  ```
-- En `MercadoPagoService.java`, cambia el retorno `sandbox_init_point` por `init_point` cuando desees cobrar con dinero real.
+### 📌 ¿Cómo alternar entre modo de prueba (Sandbox) y modo real (Producción) en Mercado Pago?
+La aplicación detecta el modo de forma **100% automática** según el formato del token configurado:
+- **Modo Sandbox / Prueba**: Si tu `MERCADOPAGO_ACCESS_TOKEN` comienza con `TEST-` (por ejemplo `TEST-...`), el sistema usará automáticamente el checkout de prueba (`sandbox_init_point`).
+- **Modo Producción / Real**: Si tu `MERCADOPAGO_ACCESS_TOKEN` comienza con `APP_USR-` (por ejemplo `APP_USR-...`), el sistema usará automáticamente el checkout real (`init_point`).
+
+**Para cambiar de modo:**
+Solo necesitas cambiar el valor de `MERCADOPAGO_ACCESS_TOKEN` en tu `.env` o en las variables de entorno de tu servidor (Render/Railway). **No necesitas tocar el código Java.**
+
+*(Opcional)*: Si alguna vez deseas forzar un modo específico sin importar el prefijo del token, puedes definir la variable:
+```env
+MERCADOPAGO_SANDBOX=true   # Fuerza modo de pruebas
+# o
+MERCADOPAGO_SANDBOX=false  # Fuerza modo de dinero real
+```
 
 ---
 *Documentación generada automáticamente y mantenida para el equipo de desarrollo.*

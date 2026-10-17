@@ -3,6 +3,7 @@ package com.example.venta_entrada.ventas.services;
 import com.example.venta_entrada.ventas.models.Compra;
 import com.mercadopago.exceptions.MPApiException;
 import com.mercadopago.exceptions.MPException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -14,11 +15,12 @@ import java.util.stream.Collectors;
  * Servicio encargado de la integración directa con la pasarela de pagos Mercado Pago.
  * 
  * Funcionalidades:
- * 1. Creación de Preferencias de Pago (Checkout Pro / Sandbox).
+ * 1. Creación de Preferencias de Pago (Checkout Pro / Sandbox dinámico).
  * 2. Consulta y verificación del estado de un pago específico.
  * 3. Procesamiento de reembolsos / devoluciones automáticas de dinero.
  */
 @Service
+@Slf4j
 public class MercadoPagoService {
 
     /**
@@ -26,6 +28,35 @@ public class MercadoPagoService {
      */
     @Value("${app.backend-url:${APP_URL:https://ventaentradaappjava-back.onrender.com}}")
     private String appUrl;
+
+    /**
+     * Configuración opcional para forzar el modo sandbox (true/false).
+     * Si no se define, se detecta automáticamente analizando si el token de acceso comienza con "TEST-".
+     */
+    @Value("${mercadopago.sandbox:}")
+    private String sandboxConfig;
+
+    /**
+     * Determina si la integración opera en modo Sandbox (pruebas) o en Modo Real (producción).
+     *
+     * Reglas:
+     * 1. Si la propiedad 'mercadopago.sandbox' tiene valor explícito ("true" o "false"), se respeta esa configuración.
+     * 2. Si no está configurada, se auto-detecta según el prefijo del Access Token:
+     *    - Inicia con 'TEST-' -> Modo Sandbox (pruebas).
+     *    - Inicia con 'APP_USR-' u otro valor -> Modo Real (producción).
+     *
+     * @return true si debe usar checkout de prueba (sandbox_init_point), false para checkout real (init_point).
+     */
+    public boolean isSandboxMode() {
+        if (sandboxConfig != null && !sandboxConfig.isBlank()) {
+            return Boolean.parseBoolean(sandboxConfig.trim());
+        }
+        String token = com.mercadopago.MercadoPagoConfig.getAccessToken();
+        if (token != null && token.trim().toUpperCase().startsWith("TEST-")) {
+            return true;
+        }
+        return false;
+    }
 
     /**
      * Genera una preferencia de pago en Mercado Pago para una orden de compra.
@@ -111,15 +142,28 @@ public class MercadoPagoService {
             );
 
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                return (String) response.getBody().get("sandbox_init_point");
+                boolean sandbox = isSandboxMode();
+                String primaryKey = sandbox ? "sandbox_init_point" : "init_point";
+                String fallbackKey = sandbox ? "init_point" : "sandbox_init_point";
+
+                String checkoutUrl = (String) response.getBody().get(primaryKey);
+                if (checkoutUrl == null || checkoutUrl.isBlank()) {
+                    checkoutUrl = (String) response.getBody().get(fallbackKey);
+                }
+
+                log.info("Preferencia de Mercado Pago creada con éxito [Modo: {}]. URL: {}",
+                        sandbox ? "TEST / SANDBOX" : "PRODUCCIÓN / REAL", checkoutUrl);
+
+                return checkoutUrl;
             } else {
                 throw new RuntimeException("Error al crear preferencia en Mercado Pago HTTP Status: " + response.getStatusCode());
             }
 
         } catch (org.springframework.web.client.HttpClientErrorException e) {
-            System.err.println("Error de API MP: " + e.getResponseBodyAsString());
+            log.error("Error de API MP: {}", e.getResponseBodyAsString());
             throw new RuntimeException("Error al crear preferencia en Mercado Pago: " + e.getMessage(), e);
         } catch (Exception e) {
+            log.error("Error al crear preferencia en Mercado Pago", e);
             throw new RuntimeException("Error al crear preferencia en Mercado Pago", e);
         }
     }
@@ -153,9 +197,10 @@ public class MercadoPagoService {
             return client.refund(paymentId);
         } catch (MPApiException e) {
             String mpError = e.getApiResponse() != null ? e.getApiResponse().getContent() : e.getMessage();
-            System.err.println("Error de API MP (Devolución): " + mpError);
+            log.error("Error de API MP (Devolución): {}", mpError);
             throw new RuntimeException("Error al procesar la devolución en Mercado Pago: " + mpError, e);
         } catch (MPException e) {
+            log.error("Error al procesar la devolución en Mercado Pago", e);
             throw new RuntimeException("Error al procesar la devolución en Mercado Pago: " + e.getMessage(), e);
         }
     }

@@ -14,3 +14,4 @@ jwt:
   secret: TuSecretoPorDefectoParaDesarrolloLocalMuyLargo123456789
 mercadopago:
   access-token: TEST-TOKEN-DEFAULT
+  sandbox: true
