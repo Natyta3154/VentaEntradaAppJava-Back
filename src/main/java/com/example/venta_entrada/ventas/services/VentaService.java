@@ -157,15 +157,18 @@ public class VentaService {
                     // Pago aprobado exitosamente
                     compra.setEstado(EstadoCompra.COMPLETADA);
                     
-                    Pago pago = Pago.builder()
-                            .compra(compra)
-                            .proveedor("MERCADOPAGO")
-                            .medioPago(payment.getPaymentMethodId())
-                            .referenciaPago(payment.getId().toString())
-                            .monto(new BigDecimal(payment.getTransactionAmount().toString()))
-                            .estado(EstadoPago.APROBADO)
-                            .build();
-                    pagoRepository.save(pago);
+                    boolean yaRegistrado = pagoRepository.existsByReferenciaPago(payment.getId().toString());
+                    if (!yaRegistrado) {
+                        Pago pago = Pago.builder()
+                                .compra(compra)
+                                .proveedor("MERCADOPAGO")
+                                .medioPago(payment.getPaymentMethodId())
+                                .referenciaPago(payment.getId().toString())
+                                .monto(new BigDecimal(payment.getTransactionAmount().toString()))
+                                .estado(EstadoPago.APROBADO)
+                                .build();
+                        pagoRepository.save(pago);
+                    }
                     
                     // Habilitar entradas a estado VALIDA
                     compra.getEntradas().forEach(e -> e.setEstado(EstadoEntrada.VALIDA));

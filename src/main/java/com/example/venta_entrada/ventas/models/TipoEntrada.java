@@ -21,6 +21,7 @@ public class TipoEntrada {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "evento_id", nullable = false)
+    @org.hibernate.annotations.NotFound(action = org.hibernate.annotations.NotFoundAction.IGNORE)
     private Evento evento;
 
     @Column(nullable = false, length = 50)

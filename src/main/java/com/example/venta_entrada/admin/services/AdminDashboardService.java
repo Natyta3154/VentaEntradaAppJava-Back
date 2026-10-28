@@ -77,7 +77,7 @@ public class AdminDashboardService {
         // Filtra compras completadas cuya fecha coincida exactamente con la fecha de hoy.
         LocalDate hoy = LocalDate.now();
         Double ventasDelDia = compras.stream()
-                .filter(c -> c.getEstado() == EstadoCompra.COMPLETADA && c.getFechaCompra().toLocalDate().isEqual(hoy))
+                .filter(c -> c.getEstado() == EstadoCompra.COMPLETADA && c.getFechaCompra() != null && c.getFechaCompra().toLocalDate().isEqual(hoy))
                 .map(c -> c != null && c.getTotal() != null ? c.getTotal() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, (acc, val) -> acc != null && val != null ? acc.add(val) : BigDecimal.ZERO)
                 .doubleValue();

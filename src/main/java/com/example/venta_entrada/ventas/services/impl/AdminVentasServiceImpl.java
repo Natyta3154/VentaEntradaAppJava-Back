@@ -41,32 +41,52 @@ public class AdminVentasServiceImpl implements AdminVentasService {
 
     @Override
     public Page<AdminCompraResponseDTO> obtenerTodasLasCompras(Pageable pageable) {
-        return compraRepository.findAll(pageable).map(compra -> 
-            AdminCompraResponseDTO.builder()
-                .id(compra.getId())
-                .usuarioEmail(compra.getUsuario().getEmail())
-                .usuarioNombre(compra.getUsuario().getNombre() + " " + compra.getUsuario().getApellido())
-                .total(compra.getTotal())
-                .estado(compra.getEstado().name())
-                .fechaCompra(compra.getFechaCompra())
-                .mercadoPagoId(compra.getPago() != null ? compra.getPago().getReferenciaPago() : null)
-                .build()
-        );
+        return compraRepository.findAll(pageable).map(compra -> {
+            String uEmail = (compra.getUsuario() != null) ? compra.getUsuario().getEmail() : "Usuario Inactivo";
+            String uNombre = (compra.getUsuario() != null) 
+                    ? (compra.getUsuario().getNombre() + " " + compra.getUsuario().getApellido()) 
+                    : "Usuario Inactivo";
+            String mpId = (compra.getPago() != null) ? compra.getPago().getReferenciaPago() : null;
+
+            return AdminCompraResponseDTO.builder()
+                    .id(compra.getId())
+                    .usuarioEmail(uEmail)
+                    .usuarioNombre(uNombre)
+                    .total(compra.getTotal())
+                    .estado(compra.getEstado() != null ? compra.getEstado().name() : "DESCONOCIDO")
+                    .fechaCompra(compra.getFechaCompra())
+                    .mercadoPagoId(mpId)
+                    .build();
+        });
     }
 
     @Override
     public Page<AdminEntradaResponseDTO> obtenerTodasLasEntradas(Pageable pageable) {
-        return entradaRepository.findAll(pageable).map(entrada -> 
-            AdminEntradaResponseDTO.builder()
-                .id(entrada.getId())
-                .eventoNombre(entrada.getEvento().getNombre())
-                .tipoEntradaNombre(entrada.getTipoEntrada().getNombre())
-                .estado(entrada.getEstado().name())
-                .usuarioEmail(entrada.getCompra().getUsuario().getEmail())
-                .usuarioNombre(entrada.getCompra().getUsuario().getNombre() + " " + entrada.getCompra().getUsuario().getApellido())
-                .compraId(entrada.getCompra().getId())
-                .build()
-        );
+        return entradaRepository.findAll(pageable).map(entrada -> {
+            String eventoNombre = (entrada.getEvento() != null && entrada.getEvento().getNombre() != null) 
+                    ? entrada.getEvento().getNombre() 
+                    : "Evento Inactivo/Eliminado";
+            String tipoNombre = (entrada.getTipoEntrada() != null && entrada.getTipoEntrada().getNombre() != null) 
+                    ? entrada.getTipoEntrada().getNombre() 
+                    : "Entrada General";
+            String usuarioEmail = (entrada.getCompra() != null && entrada.getCompra().getUsuario() != null) 
+                    ? entrada.getCompra().getUsuario().getEmail() 
+                    : "N/A";
+            String usuarioNombre = (entrada.getCompra() != null && entrada.getCompra().getUsuario() != null) 
+                    ? (entrada.getCompra().getUsuario().getNombre() + " " + entrada.getCompra().getUsuario().getApellido()) 
+                    : "N/A";
+            Long compraId = (entrada.getCompra() != null) ? entrada.getCompra().getId() : null;
+
+            return AdminEntradaResponseDTO.builder()
+                    .id(entrada.getId())
+                    .eventoNombre(eventoNombre)
+                    .tipoEntradaNombre(tipoNombre)
+                    .estado(entrada.getEstado() != null ? entrada.getEstado().name() : "DESCONOCIDO")
+                    .usuarioEmail(usuarioEmail)
+                    .usuarioNombre(usuarioNombre)
+                    .compraId(compraId)
+                    .build();
+        });
     }
 
     @Override
