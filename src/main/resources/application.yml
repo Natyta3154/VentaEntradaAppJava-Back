@@ -8,6 +8,11 @@ spring:
     driverClassName: com.mysql.cj.jdbc.Driver
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 30 # Aumenta las conexiones simultáneas a MySQL
+      minimum-idle: 10
+      idle-timeout: 300000
+      connection-timeout: 20000
 
   jpa:
     hibernate:
@@ -53,7 +58,7 @@ cloudinary:
   api_secret: ${CLOUDINARY_API_SECRET}
 
 mercadopago:
-  access-token: ${MERCADOPAGO_ACCESS_TOKEN}
+  access-token: ${MERCADOPAGO_ACCESS_TOKEN:}
   sandbox: ${MERCADOPAGO_SANDBOX:}
 
 app:

@@ -1,5 +1,6 @@
 package com.example.venta_entrada.ventas.services;
 
+import com.example.venta_entrada.ventas.dtos.response.MercadoPagoPreferenceResponse;
 import com.example.venta_entrada.ventas.models.Compra;
 import com.mercadopago.exceptions.MPApiException;
 import com.mercadopago.exceptions.MPException;
@@ -68,7 +69,7 @@ public class MercadoPagoService {
      * @return URL (sandbox_init_point o init_point) hacia la cual redirigir al usuario para pagar.
      * @throws RuntimeException si ocurre algún fallo de comunicación o validación con la API de Mercado Pago.
      */
-    public String createPreference(Compra compra) {
+    public MercadoPagoPreferenceResponse createPreference(Compra compra) {
         try {
             // Agrupar entradas por su TipoEntrada para generar un resumen claro en el checkout de MP
             var entradasByTipo = compra.getEntradas().stream()
@@ -143,18 +144,25 @@ public class MercadoPagoService {
 
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 boolean sandbox = isSandboxMode();
-                String primaryKey = sandbox ? "sandbox_init_point" : "init_point";
-                String fallbackKey = sandbox ? "init_point" : "sandbox_init_point";
+                String initPoint = (String) response.getBody().get("init_point");
+                String sandboxInitPoint = (String) response.getBody().get("sandbox_init_point");
 
-                String checkoutUrl = (String) response.getBody().get(primaryKey);
-                if (checkoutUrl == null || checkoutUrl.isBlank()) {
-                    checkoutUrl = (String) response.getBody().get(fallbackKey);
+                String activeCheckoutUrl = sandbox ? sandboxInitPoint : initPoint;
+                if (activeCheckoutUrl == null || activeCheckoutUrl.isBlank()) {
+                    activeCheckoutUrl = (sandboxInitPoint != null && !sandboxInitPoint.isBlank()) ? sandboxInitPoint : initPoint;
                 }
 
-                log.info("Preferencia de Mercado Pago creada con éxito [Modo: {}]. URL: {}",
-                        sandbox ? "TEST / SANDBOX" : "PRODUCCIÓN / REAL", checkoutUrl);
+                String modoStr = sandbox ? "TEST / SANDBOX" : "PRODUCCIÓN / REAL";
 
-                return checkoutUrl;
+                log.info("Preferencia de Mercado Pago creada con éxito [Modo: {}]. Activa: {}, Sandbox: {}, Real: {}",
+                        modoStr, activeCheckoutUrl, sandboxInitPoint, initPoint);
+
+                return MercadoPagoPreferenceResponse.builder()
+                        .checkoutUrl(activeCheckoutUrl)
+                        .sandboxCheckoutUrl(sandboxInitPoint)
+                        .realCheckoutUrl(initPoint)
+                        .modo(modoStr)
+                        .build();
             } else {
                 throw new RuntimeException("Error al crear preferencia en Mercado Pago HTTP Status: " + response.getStatusCode());
             }

@@ -6,6 +6,7 @@ import com.example.venta_entrada.usuarios.models.Usuario;
 import com.example.venta_entrada.ventas.dtos.request.CompraRequestDTO;
 import com.example.venta_entrada.ventas.dtos.request.ItemCompraDTO;
 import com.example.venta_entrada.ventas.dtos.response.CompraResponseDTO;
+import com.example.venta_entrada.ventas.dtos.response.MercadoPagoPreferenceResponse;
 import com.example.venta_entrada.ventas.models.*;
 import com.example.venta_entrada.ventas.repositories.CompraRepository;
 import com.example.venta_entrada.ventas.repositories.EntradaRepository;
@@ -111,13 +112,18 @@ public class VentaService {
         compra = compraRepository.save(compra);
         
         // Generar la preferencia de pago en la pasarela de Mercado Pago
-        String initPoint = mercadoPagoService.createPreference(compra);
+        MercadoPagoPreferenceResponse mpUrls = mercadoPagoService.createPreference(compra);
         
         return CompraResponseDTO.builder()
                 .id(compra.getId())
                 .estado(compra.getEstado().name())
                 .total(compra.getTotal())
-                .checkoutUrl(initPoint)
+                .checkoutUrl(mpUrls.getCheckoutUrl())
+                .sandboxCheckoutUrl(mpUrls.getSandboxCheckoutUrl())
+                .realCheckoutUrl(mpUrls.getRealCheckoutUrl())
+                .sandboxInitPoint(mpUrls.getSandboxCheckoutUrl())
+                .initPoint(mpUrls.getRealCheckoutUrl())
+                .modo(mpUrls.getModo())
                 .build();
     }
 

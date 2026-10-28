@@ -10,4 +10,5 @@ public interface AdminVentasService {
     Page<AdminEntradaResponseDTO> obtenerTodasLasEntradas(Pageable pageable);
     void procesarDevolucion(Long compraId);
     void eliminarCompra(Long id);
+    int limpiarComprasExpiradas(boolean soloAntiguas);
 }

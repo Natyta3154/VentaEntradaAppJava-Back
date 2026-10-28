@@ -229,3 +229,45 @@ APP_BACKEND_URL=http://localhost:8080
    ```
    http://localhost:8080
    ```
+
+
+
+## Tests
+Para realizar pruebas de stress en la API de ventas, puedes utilizar el script `test_compras_concurrentes.py` que se encuentra en la carpeta raíz del proyecto.
+
+### Test con 25 usuarios
+
+```bash
+python test_compras_concurrentes.py 25
+```
+
+### Test con 50 usuarios
+
+```bash
+python test_compras_concurrentes.py 50
+```
+
+### Test con 100 usuarios
+
+```bash
+python test_compras_concurrentes.py 100
+```
+
+## Verificaciones
+Tras ejecutar las pruebas, se mostrarán los resultados en la terminal con la siguiente información:
+
+- Tiempo total para procesar todas las compras
+- Compras exitosas (HTTP 200 con checkout de Mercado Pago)
+- Compras con error o rechazo
+- Tiempos de respuesta
+- Verificación de consistencia en la base de datos MySQL
+
+Puedes probar con 25, 50 o 100 usuarios pasando el número como parámetro en tu terminal:
+
+powershell
+# Probar con 25 compradores simultáneos
+python test_compras_concurrentes.py 25
+# Probar con 50 compradores simultáneos
+python test_compras_concurrentes.py 50
+# Probar con 100 compradores simultáneos
+python test_compras_concurrentes.py 100
