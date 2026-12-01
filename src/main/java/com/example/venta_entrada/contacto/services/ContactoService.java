@@ -3,11 +3,10 @@ package com.example.venta_entrada.contacto.services;
 import com.example.venta_entrada.contacto.dtos.ContactoRequestDTO;
 import com.example.venta_entrada.contacto.models.MensajeContacto;
 import com.example.venta_entrada.contacto.repositories.ContactoRepository;
+import com.example.venta_entrada.core.mail.EmailDispatcherService;
+import com.example.venta_entrada.core.mail.EmailMessage;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
-import org.springframework.beans.factory.annotation.Value;
 
 import java.util.List;
 import java.util.Optional;
@@ -28,10 +27,7 @@ public class ContactoService {
     private ContactoRepository contactoRepository;
 
     @Autowired
-    private JavaMailSender mailSender;
-
-    @Value("${spring.mail.username:}")
-    private String mailFrom;
+    private EmailDispatcherService emailDispatcherService;
 
     /**
      * Registra un nuevo mensaje enviado por un visitante o cliente.
@@ -88,14 +84,15 @@ public class ContactoService {
         if (optMensaje.isPresent()) {
             MensajeContacto mensaje = optMensaje.get();
             
-            // Construir y enviar el correo de respuesta
-            SimpleMailMessage mailMessage = new SimpleMailMessage();
-            mailMessage.setFrom(mailFrom);
-            mailMessage.setTo(mensaje.getEmail());
-            mailMessage.setSubject("Re: " + mensaje.getAsunto());
-            mailMessage.setText(respuesta + "\n\n--- Tu mensaje original ---\n" + mensaje.getMensaje());
-            
-            mailSender.send(mailMessage);
+            // Construir y enviar el correo de respuesta (usa Brevo HTTP API o SMTP automáticamente)
+            EmailMessage emailMessage = EmailMessage.builder()
+                    .toEmail(mensaje.getEmail())
+                    .toName(mensaje.getNombre())
+                    .subject("Re: " + mensaje.getAsunto())
+                    .textContent(respuesta + "\n\n--- Tu mensaje original ---\n" + mensaje.getMensaje())
+                    .build();
+
+            emailDispatcherService.send(emailMessage);
 
             // Marcar como leído
             mensaje.setLeido(true);

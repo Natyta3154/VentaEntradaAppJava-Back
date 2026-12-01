@@ -39,6 +39,9 @@ spring:
       mail:
         smtp:
           auth: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
           starttls:
             enable: true
           ssl:
@@ -56,6 +59,15 @@ cloudinary:
   cloud_name: ${CLOUDINARY_CLOUD_NAME}
   api_key: ${CLOUDINARY_API_KEY}
   api_secret: ${CLOUDINARY_API_SECRET}
+
+mail:
+  # auto = usa Brevo HTTP API si BREVO_API_KEY está configurada; si no, usa SMTP (JavaMailSender)
+  # También puedes forzar explícitamente: "brevo" o "smtp"
+  provider: ${MAIL_PROVIDER:auto}
+  sender-name: ${MAIL_SENDER_NAME:NochePass}
+  brevo:
+    api-key: ${BREVO_API_KEY:}
+    sender-email: ${BREVO_SENDER_EMAIL:${MAIL_USERNAME:}}
 
 mercadopago:
   # true = Cuenta Ficticia / Sandbox | false = Cuenta Real / Producción
