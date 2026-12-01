@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 /**
  * Servicio de control de accesos y validación de entradas por código QR en puertas.
@@ -25,6 +26,8 @@ import java.time.LocalDateTime;
 @Service
 @RequiredArgsConstructor
 public class AccesoService {
+
+    private static final DateTimeFormatter FECHA_HORA_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final EntradaRepository entradaRepository;
 
@@ -49,15 +52,34 @@ public class AccesoService {
                     .build();
         }
         
-        // Construir detalles del asistente y evento para mostrar en la pantalla del portero
+        // Construir detalles del asistente y evento (null-safe ante borrados lógicos)
+        Usuario titular = (entrada.getCompra() != null) ? entrada.getCompra().getUsuario() : null;
+        String nombreTitular = (titular != null)
+                ? ((titular.getNombre() != null ? titular.getNombre() : "") + " " + (titular.getApellido() != null ? titular.getApellido() : "")).trim()
+                : "N/A";
+        String emailTitular = (titular != null && titular.getEmail() != null) ? titular.getEmail() : "N/A";
+        String tipoNombre = (entrada.getTipoEntrada() != null && entrada.getTipoEntrada().getNombre() != null)
+                ? entrada.getTipoEntrada().getNombre()
+                : "Entrada General";
+        String eventoNombre = (entrada.getEvento() != null && entrada.getEvento().getNombre() != null)
+                ? entrada.getEvento().getNombre()
+                : "Evento Inactivo/Eliminado";
+
         ValidacionQrResponseDTO.ValidationDetails detalles = ValidacionQrResponseDTO.ValidationDetails.builder()
-                .usuario(entrada.getCompra().getUsuario().getNombre() + " " + entrada.getCompra().getUsuario().getApellido())
-                .email(entrada.getCompra().getUsuario().getEmail())
-                .tipo(entrada.getTipoEntrada().getNombre())
-                .evento(entrada.getEvento().getNombre())
+                .usuario(nombreTitular)
+                .email(emailTitular)
+                .tipo(tipoNombre)
+                .evento(eventoNombre)
                 .build();
 
         // 2. Validar que el evento siga vigente
+        if (entrada.getEvento() == null) {
+             return ValidacionQrResponseDTO.builder()
+                     .status("rojo")
+                     .mensaje("El evento asociado no se encuentra activo")
+                     .detalles(detalles)
+                     .build();
+        }
         if (entrada.getEvento().getFechaFin() != null && entrada.getEvento().getFechaFin().isBefore(LocalDateTime.now())) {
              return ValidacionQrResponseDTO.builder()
                      .status("rojo")
@@ -66,11 +88,22 @@ public class AccesoService {
                      .build();
         }
         
-        // 3. Validar si ya fue utilizada anteriormente
+        // 3. Validar si ya fue utilizada anteriormente (informa fecha/hora y portero)
         if (entrada.getEstado() == EstadoEntrada.USADA) {
+             StringBuilder msg = new StringBuilder("Entrada ya utilizada");
+             if (entrada.getFechaIngreso() != null) {
+                 msg.append(" el ").append(entrada.getFechaIngreso().format(FECHA_HORA_FMT));
+             }
+             if (entrada.getValidadoPor() != null) {
+                 String validador = ((entrada.getValidadoPor().getNombre() != null ? entrada.getValidadoPor().getNombre() : "")
+                         + " " + (entrada.getValidadoPor().getApellido() != null ? entrada.getValidadoPor().getApellido() : "")).trim();
+                 if (!validador.isBlank()) {
+                     msg.append(" por ").append(validador);
+                 }
+             }
              return ValidacionQrResponseDTO.builder()
                      .status("rojo")
-                     .mensaje("Entrada ya utilizada")
+                     .mensaje(msg.toString())
                      .detalles(detalles)
                      .build();
         }
@@ -99,10 +132,10 @@ public class AccesoService {
                      .build();
         }
 
-        // Caso por defecto (ej: PENDIENTE o RESERVADA)
+        // Caso por defecto (ej: RESERVADA / pago pendiente)
         return ValidacionQrResponseDTO.builder()
                 .status("rojo")
-                .mensaje("Estado de entrada desconocido")
+                .mensaje("Entrada con pago pendiente de confirmación")
                 .detalles(detalles)
                 .build();
     }

@@ -131,21 +131,24 @@ public class AdminDashboardService {
         // Filtrar eventos: que estén activos y cuya fecha sea posterior a ayer (eventos actuales/futuros)
         List<Evento> eventos = eventoRepository.findAll().stream()
                 .filter(e -> e != null && Boolean.TRUE.equals(e.getActivo()))
-                .filter(e -> e.getFechaEvento().isAfter(LocalDateTime.now().minusDays(1)))
+                .filter(e -> e.getFechaEvento() != null && e.getFechaEvento().isAfter(LocalDateTime.now().minusDays(1)))
                 .collect(Collectors.toList());
+
+        // Cargar todas las entradas una sola vez fuera del bucle (evita consultas N+1)
+        List<Entrada> todasLasEntradas = entradaRepository.findAll();
 
         List<EventoOcupacionDTO> ocupacion = new ArrayList<>();
         
         // Iterar sobre cada evento para calcular sus estadísticas de aforo
         for (Evento evento : eventos) {
-            int capacidadTotal = evento.getCapacidadTotal();
-            
-            // Si la capacidad es 0, evitamos división por cero y pasamos al siguiente evento
-            if (capacidadTotal == 0) continue;
+            Integer capacidadTotalObj = evento.getCapacidadTotal();
+            if (capacidadTotalObj == null || capacidadTotalObj <= 0) continue;
+            int capacidadTotal = capacidadTotalObj;
 
             // Contar cuántas entradas vendidas (VALIDA o USADA) pertenecen específicamente a este evento
-            long entradasVendidas = entradaRepository.findAll().stream()
-                    .filter(e -> e.getEvento().getId().equals(evento.getId()))
+            // Ignora entradas cuyo evento fue eliminado lógicamente (e.getEvento() == null por @NotFound IGNORE)
+            long entradasVendidas = todasLasEntradas.stream()
+                    .filter(e -> e != null && e.getEvento() != null && evento.getId().equals(e.getEvento().getId()))
                     .filter(e -> e.getEstado() == EstadoEntrada.VALIDA || e.getEstado() == EstadoEntrada.USADA)
                     .count();
 
@@ -180,11 +183,11 @@ public class AdminDashboardService {
         
         return tipos.stream()
                 // Condición 1: Stock crítico (<= 20 unidades disponibles)
-                .filter(t -> t.getStockDisponible() != null && t.getStockDisponible() <= 20)
-                // Condición 2: Evento activo
-                .filter(t -> t.getEvento().getActivo())
+                .filter(t -> t != null && t.getStockDisponible() != null && t.getStockDisponible() <= 20)
+                // Condición 2: Evento existente y activo (evita NPE si el evento tiene borrado lógico)
+                .filter(t -> t.getEvento() != null && Boolean.TRUE.equals(t.getEvento().getActivo()))
                 // Condición 3: Evento vigente/futuro
-                .filter(t -> t.getEvento().getFechaEvento().isAfter(LocalDateTime.now().minusDays(1)))
+                .filter(t -> t.getEvento().getFechaEvento() != null && t.getEvento().getFechaEvento().isAfter(LocalDateTime.now().minusDays(1)))
                 // Mapear cada resultado a su correspondiente DTO
                 .map(t -> AlertaStockDTO.builder()
                         .eventoId(t.getEvento().getId())

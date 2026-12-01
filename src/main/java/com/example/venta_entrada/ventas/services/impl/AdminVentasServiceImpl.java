@@ -9,6 +9,7 @@ import com.example.venta_entrada.ventas.dtos.response.AdminEntradaResponseDTO;
 import com.example.venta_entrada.ventas.repositories.CompraRepository;
 import com.example.venta_entrada.ventas.repositories.EntradaRepository;
 import com.example.venta_entrada.ventas.repositories.TipoEntradaRepository;
+import com.example.venta_entrada.ventas.services.AdminValidacionesService;
 import com.example.venta_entrada.ventas.services.AdminVentasService;
 import com.example.venta_entrada.ventas.services.VentaSchedulerService;
 
@@ -38,6 +39,7 @@ public class AdminVentasServiceImpl implements AdminVentasService {
     private final TipoEntradaRepository tipoEntradaRepository;
     private final MercadoPagoService mercadoPagoService;
     private final VentaSchedulerService ventaSchedulerService;
+    private final AdminValidacionesService adminValidacionesService;
 
     @Override
     public Page<AdminCompraResponseDTO> obtenerTodasLasCompras(Pageable pageable) {
@@ -62,31 +64,7 @@ public class AdminVentasServiceImpl implements AdminVentasService {
 
     @Override
     public Page<AdminEntradaResponseDTO> obtenerTodasLasEntradas(Pageable pageable) {
-        return entradaRepository.findAll(pageable).map(entrada -> {
-            String eventoNombre = (entrada.getEvento() != null && entrada.getEvento().getNombre() != null) 
-                    ? entrada.getEvento().getNombre() 
-                    : "Evento Inactivo/Eliminado";
-            String tipoNombre = (entrada.getTipoEntrada() != null && entrada.getTipoEntrada().getNombre() != null) 
-                    ? entrada.getTipoEntrada().getNombre() 
-                    : "Entrada General";
-            String usuarioEmail = (entrada.getCompra() != null && entrada.getCompra().getUsuario() != null) 
-                    ? entrada.getCompra().getUsuario().getEmail() 
-                    : "N/A";
-            String usuarioNombre = (entrada.getCompra() != null && entrada.getCompra().getUsuario() != null) 
-                    ? (entrada.getCompra().getUsuario().getNombre() + " " + entrada.getCompra().getUsuario().getApellido()) 
-                    : "N/A";
-            Long compraId = (entrada.getCompra() != null) ? entrada.getCompra().getId() : null;
-
-            return AdminEntradaResponseDTO.builder()
-                    .id(entrada.getId())
-                    .eventoNombre(eventoNombre)
-                    .tipoEntradaNombre(tipoNombre)
-                    .estado(entrada.getEstado() != null ? entrada.getEstado().name() : "DESCONOCIDO")
-                    .usuarioEmail(usuarioEmail)
-                    .usuarioNombre(usuarioNombre)
-                    .compraId(compraId)
-                    .build();
-        });
+        return entradaRepository.findAll(pageable).map(adminValidacionesService::mapearEntrada);
     }
 
     @Override

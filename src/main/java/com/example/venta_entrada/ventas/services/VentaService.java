@@ -121,7 +121,7 @@ public class VentaService {
                 .checkoutUrl(mpUrls.getCheckoutUrl())
                 .sandboxCheckoutUrl(mpUrls.getSandboxCheckoutUrl())
                 .realCheckoutUrl(mpUrls.getRealCheckoutUrl())
-                .sandboxInitPoint(mpUrls.getSandboxCheckoutUrl())
+                .sandboxInitPoint(mpUrls.getCheckoutUrl())
                 .initPoint(mpUrls.getRealCheckoutUrl())
                 .modo(mpUrls.getModo())
                 .build();

@@ -60,6 +60,27 @@ public class MercadoPagoService {
     }
 
     /**
+     * Resuelve la URL de checkout recomendada por Mercado Pago Checkout Pro.
+     *
+     * Regla oficial de Mercado Pago:
+     * - Con tokens modernos 'APP_USR-...' (tanto de cuenta vendedora de prueba/ficticia como de producción real),
+     *   se debe usar siempre 'init_point' (https://www.mercadopago.com.ar/...). El cobro sigue siendo 100% ficticio
+     *   cuando el token pertenece a una cuenta vendedora de prueba; 'sandbox_init_point' está deprecado para APP_USR-.
+     * - Con tokens legacy 'TEST-...' en modo sandbox, se utiliza 'sandbox_init_point'.
+     */
+    public String resolveCheckoutUrl(String initPoint, String sandboxInitPoint) {
+        String token = com.mercadopago.MercadoPagoConfig.getAccessToken();
+        boolean isLegacyTestToken = token != null && token.trim().toUpperCase().startsWith("TEST-");
+        boolean useLegacySandboxUrl = isSandboxMode() && isLegacyTestToken;
+
+        String activeUrl = useLegacySandboxUrl ? sandboxInitPoint : initPoint;
+        if (activeUrl == null || activeUrl.isBlank()) {
+            activeUrl = (initPoint != null && !initPoint.isBlank()) ? initPoint : sandboxInitPoint;
+        }
+        return activeUrl;
+    }
+
+    /**
      * Genera una preferencia de pago en Mercado Pago para una orden de compra.
      * 
      * Construye los ítems descriptivos agrupando entradas por tipo, configura las
@@ -147,10 +168,7 @@ public class MercadoPagoService {
                 String initPoint = (String) response.getBody().get("init_point");
                 String sandboxInitPoint = (String) response.getBody().get("sandbox_init_point");
 
-                String activeCheckoutUrl = sandbox ? sandboxInitPoint : initPoint;
-                if (activeCheckoutUrl == null || activeCheckoutUrl.isBlank()) {
-                    activeCheckoutUrl = (sandboxInitPoint != null && !sandboxInitPoint.isBlank()) ? sandboxInitPoint : initPoint;
-                }
+                String activeCheckoutUrl = resolveCheckoutUrl(initPoint, sandboxInitPoint);
 
                 String modoStr = sandbox ? "TEST / SANDBOX" : "PRODUCCIÓN / REAL";
 

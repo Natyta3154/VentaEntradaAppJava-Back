@@ -57,9 +57,10 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
      * Si ya expiró, lo borra de la base de datos.
      */
     @Override
+    @Transactional
     public RefreshToken verifyExpiration(RefreshToken token) {
         if (token.getExpiryDate().isBefore(LocalDateTime.now())) {
-            refreshTokenRepository.delete(token);
+            refreshTokenRepository.deleteByToken(token.getToken());
             throw new RuntimeException("El Refresh Token ha expirado. Por favor inicia sesión de nuevo.");
         }
         return token;
@@ -75,8 +76,8 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         verifyExpiration(oldToken);
         Usuario usuario = oldToken.getUsuario();
 
-        // Destruir el token antiguo utilizado
-        refreshTokenRepository.delete(oldToken);
+        // Destruir el token antiguo de forma atómica (evita ObjectOptimisticLockingFailureException bajo concurrencia)
+        refreshTokenRepository.deleteByToken(oldToken.getToken());
 
         // Generar un nuevo Refresh Token seguro (UUID)
         RefreshToken newRefreshToken = RefreshToken.builder()

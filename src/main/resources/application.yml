@@ -58,8 +58,13 @@ cloudinary:
   api_secret: ${CLOUDINARY_API_SECRET}
 
 mercadopago:
-  access-token: ${MERCADOPAGO_ACCESS_TOKEN:}
+  # true = Cuenta Ficticia / Sandbox | false = Cuenta Real / Producción
   sandbox: ${MERCADOPAGO_SANDBOX:}
+  # Token único (fallback si no se usan MP_TOKEN_TEST / MP_TOKEN_PROD)
+  access-token: ${MERCADOPAGO_ACCESS_TOKEN:}
+  # Tokens opcionales por entorno (se eligen automáticamente según MERCADOPAGO_SANDBOX)
+  access-token-test: ${MP_TOKEN_TEST:}
+  access-token-prod: ${MP_TOKEN_PROD:}
 
 app:
   frontend-url: ${APP_FRONTEND_URL:http://localhost:5173,https://venta-entrada-app-java-front.vercel.app}
